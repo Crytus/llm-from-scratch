@@ -6,9 +6,10 @@ The complete code from the video **"Build an LLM From Scratch in 30 Minutes"**: 
 |---|---|
 | `prepare.py` | Downloads [TinyStories-JA](https://huggingface.co/datasets/shibatch/TinyStories-JA) (Japanese translation of TinyStories), trains a 16,384-token byte-level BPE tokenizer (NFKC) and writes the tokens to `train.bin` / `validation.bin` |
 | `model.py` | The model: token embeddings, 8 transformer blocks (RoPE attention, RMSNorm, SwiGLU MLP), tied output head, plus `generate()` |
-| `test_tokenizer.py` / `test_sft.py` | Tests for the Japanese tokenizer, model vocab size and SFT prompts (`python -m pytest`) |
+| `test_tokenizer.py` / `test_sft.py` / `test_chat.py` | Tests for the Japanese tokenizer, model vocab size, SFT prompts and `chat.py` (`python -m pytest`) |
 | `train.py` | Pretraining: 20,000 steps x 32,768 tokens, AdamW, warmup + cosine learning rate, saves `storygpt.pt` |
 | `sft.py` | Instruction tuning on [SimpleStories-JA](https://huggingface.co/datasets/SimpleStories/SimpleStories-JA) (prompts built from its topic/theme/style/feature/first-letter metadata), saves `storygpt-instruct.pt`, then asks it for a story |
+| `chat.py` | Generates stories from the trained model with command-line options (prompt fields, temperature, top-k, length, count, seed) and appends each result with its parameters to `logs/chat_log.jsonl` (see `readme_ja.md`) |
 
 ## The model
 
