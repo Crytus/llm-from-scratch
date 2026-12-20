@@ -1,6 +1,7 @@
 # ゼロから作る日本語 LLM（StoryGPT 日本語版）
 
-動画 **"Build an LLM From Scratch in 30 Minutes"** のコードを日本語向けに改造したものです。
+動画 **"Build an LLM From Scratch in 30 Minutes"** のコード（[skundu42/llm-from-scratch](https://github.com/skundu42/llm-from-scratch)）を日本語向けに改造したものです。
+元のコードと動画の著作権は原作者にあります。
 約 3,566 万パラメータの小さな GPT 型言語モデルを PyTorch だけで実装し、
 
 1. 日本語の子ども向け物語（TinyStories-JA）で **事前学習** して「日本語の物語を続けて書ける」ベースモデルを作り、

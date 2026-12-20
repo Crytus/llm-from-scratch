@@ -1,4 +1,6 @@
-# Build an LLM From Scratch
+# Build an LLM From Scratch (Japanese version)
+
+> This is a fork of [skundu42/llm-from-scratch](https://github.com/skundu42/llm-from-scratch), adapted to Japanese: pretraining on TinyStories-JA and instruction tuning on SimpleStories-JA. All credit for the original code and video goes to the original author. Japanese documentation: [readme_ja.md](readme_ja.md)
 
 The complete code from the video **"Build an LLM From Scratch in 30 Minutes"**: a small GPT-style language model, built in four files and 236 lines of PyTorch. It is trained on children's stories, then fine-tuned to follow instructions.
 
