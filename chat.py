@@ -55,7 +55,10 @@ def parse_args(argv=None):
 
     p.add_argument("--log", default=os.path.join("logs", "chat_log.jsonl"),
                    help="ログファイル（JSONL で追記。既定: logs/chat_log.jsonl）")
-    p.add_argument("--no_log", action="store_true", help="ログを保存しない")
+    p.add_argument("--text_log_dir", default=os.path.join("logs", "texts"),
+                   help="1 件ごとのテキストログ（年月日時分秒.txt）の保存先（既定: logs/texts）")
+    p.add_argument("--no_text_log", action="store_true", help="1 件ごとのテキストログを保存しない")
+    p.add_argument("--no_log", action="store_true", help="ログを保存しない（JSONL・テキストとも）")
 
     args = p.parse_args(argv)
     if args.temperature <= 0:
@@ -147,6 +150,48 @@ def write_log(path, records):
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
+def format_text_log(r):
+    """ログ 1 件分を人が読みやすいテキストにする。"""
+    p = r["params"]
+    lines = [f"日時: {r['time']}"]
+    lines += [f"{k}: {v}" for k, v in p.items()]
+    lines += [
+        f"index: {r['index']}",
+        f"tokens: {r['tokens']}",
+        f"finished: {r['finished']}" + ("" if r["finished"] else "（max_new で打ち切り）"),
+        f"seconds: {r['seconds']}",
+        "",
+        "=== プロンプト ===",
+        r["prompt"],
+        "",
+        "=== 出力 ===",
+        r["output"],
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def write_text_logs(directory, records):
+    """1 件ごとに「年月日時分秒.txt」として保存し、書いたパスのリストを返す。
+    同じ秒に複数件ある場合は _1, _2 … を付けて上書きを防ぐ。"""
+    os.makedirs(directory, exist_ok=True)
+    paths = []
+    for r in records:
+        stamp = datetime.datetime.fromisoformat(r["time"]).strftime("%Y%m%d_%H%M%S")
+        path, n = os.path.join(directory, f"{stamp}.txt"), 0
+        while True:
+            try:
+                # "x" モード: 既に存在すれば失敗するので、番号を変えて再試行する
+                with open(path, "x", encoding="utf-8", newline="\n") as f:
+                    f.write(format_text_log(r))
+                break
+            except FileExistsError:
+                n += 1
+                path = os.path.join(directory, f"{stamp}_{n}.txt")
+        paths.append(path)
+    return paths
+
+
 def run(model, tok, prompt, args, base_seed):
     """指定本数を生成して表示し、ログ用レコードを返す。"""
     records = []
@@ -209,6 +254,9 @@ def main(argv=None):
         if not args.no_log:
             write_log(args.log, records)
             print(f"\n（ログ: {args.log} に {len(records)} 件追記）")
+            if not args.no_text_log:
+                paths = write_text_logs(args.text_log_dir, records)
+                print(f"（テキストログ: {', '.join(paths)}）")
         if not interactive:
             break
 

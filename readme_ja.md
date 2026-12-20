@@ -25,7 +25,7 @@ sft.py     ──▶ storygpt-instruct.pt   （指示に従うモデル）＋ �
 | `model.py` | モデル本体（`GPT`）と文章生成関数 `generate()` |
 | `train.py` | 事前学習。20,000 ステップ学習して `storygpt.pt` を保存 |
 | `sft.py` | 指示チューニング。2,000 ステップ学習して `storygpt-instruct.pt` を保存し、最後に物語を 1 つ生成して表示 |
-| `chat.py` | 学習済みモデルで物語を生成。生成パラメータを実行時に指定でき、結果をパラメータと共にログファイルへ保存 |
+| `chat.py` | 学習済みモデルで物語を生成。生成パラメータを実行時に指定でき、結果をパラメータと共にログファイル（JSONL と 1 件ごとのテキスト）へ保存 |
 | `test_tokenizer.py` | トークナイザ（特殊トークン・往復変換・NFKC 正規化）とモデル語彙数のテスト |
 | `test_sft.py` | SFT 用の指示文（`make_prompt`）のテスト |
 | `test_chat.py` | `chat.py` の引数・指示文の組み立て・ログ保存・シードによる再現性のテスト |
@@ -196,6 +196,7 @@ model: storygpt-instruct.pt（instruct）  device: cuda
 せんきょうが泳ぐ小さな魚がいた。彼はいつも一人で泳いでいた。海は広く、時々怖くなることがある。……
 
 （ログ: logs/chat_log.jsonl に 1 件追記）
+（テキストログ: logs/texts/20261220_211353.txt）
 ```
 
 #### 指定できるパラメータ
@@ -214,7 +215,9 @@ model: storygpt-instruct.pt（instruct）  device: cuda
 | `--num` | 1 | 同じ指示で何本生成するか |
 | `--seed` | 現在時刻から決定 | 乱数シード。n 本目は `seed + n - 1` を使う |
 | `--log` | `logs/chat_log.jsonl` | ログファイル（追記） |
-| `--no_log` | オフ | ログを保存しない |
+| `--text_log_dir` | `logs/texts` | 1 件ごとのテキストログの保存先 |
+| `--no_text_log` | オフ | テキストログを保存しない（JSONL には保存する） |
+| `--no_log` | オフ | ログを保存しない（JSONL・テキストとも） |
 
 一覧は `python chat.py --help` でも確認できます。
 
@@ -233,6 +236,31 @@ model: storygpt-instruct.pt（instruct）  device: cuda
 - `seed` は 1 本ごとの値なので、同じモデル・デバイス・パラメータで `--seed` に指定すれば同じ物語を再現できます
 - `finished` が `false` の場合は `max_new` に達して途中で打ち切られています
 - 実際の行は改行なしの 1 行です（上は見やすく折り返しています）。Python なら `[json.loads(l) for l in open(path, encoding="utf-8")]` で読み込めます
+
+あわせて、1 本ごとに `--text_log_dir`（既定 `logs/texts`）へ「年月日_時分秒.txt」（例: `20261220_211353.txt`）というテキストファイルも保存します。同じ秒に複数本生成した場合（`--num` など）は `20261220_211353_1.txt`, `_2` … と番号を付け、既存のファイルは上書きしません。
+
+```
+日時: 2026-12-20T21:13:53
+mode: instruct
+model: storygpt-instruct.pt
+tokenizer: tokenizer.json
+device: cuda
+temperature: 0.8
+top_k: 50
+max_new: 200
+seed: 1
+index: 0
+tokens: 76
+finished: True
+seconds: 0.6
+
+=== プロンプト ===
+話題: 海
+テーマ: 勇気
+
+=== 出力 ===
+せんきょうが泳ぐ小さな魚がいた。……
+```
 
 ### 設定を変えるには
 
