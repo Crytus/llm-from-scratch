@@ -1,17 +1,22 @@
-"""train.py: pretrain the model on TinyStories (20,000 steps x 32,768 tokens)."""
+"""train.py: pretrain the model on TinyStories-JA (20,000 steps x 32,768 tokens)."""
+import importlib.util
 import math
 
 import numpy as np
 import torch
+from tokenizers import Tokenizer
 
 from model import GPT, Config
 
 device = "cuda" if torch.cuda.is_available() else "mps"
 torch.manual_seed(0)
-cfg = Config()
+# 語彙数はトークナイザから取る（prepare.py の VOCAB_SIZE を変えても自動で追従する）
+cfg = Config(vocab_size=Tokenizer.from_file("tokenizer.json").get_vocab_size())
 raw = GPT(cfg).to(device)
-print(f"{sum(p.numel() for p in raw.parameters()):,} parameters")  # 31,465,984
-model = torch.compile(raw) if device == "cuda" else raw  # fuse small ops into fewer kernels
+print(f"{sum(p.numel() for p in raw.parameters()):,} parameters")  # 語彙 16,384 なら 35,660,288
+# torch.compile は triton が必要（Windows では未導入のことが多い）。無ければコンパイルせずに学習する
+use_compile = device == "cuda" and importlib.util.find_spec("triton") is not None
+model = torch.compile(raw) if use_compile else raw  # fuse small ops into fewer kernels
 
 B, T = 32, cfg.block_size
 data = {s: np.memmap(f"{s}.bin", dtype=np.uint16, mode="r") for s in ["train", "validation"]}
