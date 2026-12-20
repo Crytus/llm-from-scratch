@@ -1,4 +1,4 @@
-"""model.py: a small GPT with RoPE, RMSNorm and a SwiGLU MLP (31,465,984 parameters)."""
+"""model.py: a small GPT with RoPE, RMSNorm and a SwiGLU MLP (~35.7M parameters with a 16,384 vocab)."""
 from dataclasses import dataclass
 
 import torch
@@ -8,7 +8,7 @@ import torch.nn.functional as F
 
 @dataclass
 class Config:
-    vocab_size: int = 8192
+    vocab_size: int = 16384  # 通常は tokenizer.get_vocab_size() で上書きする
     block_size: int = 512  # context length in tokens
     n_layer: int = 8
     n_head: int = 8
@@ -99,7 +99,7 @@ class GPT(nn.Module):
         cos, sin = self.cos[:T], self.sin[:T]
         for block in self.blocks:
             x = block(x, cos, sin)
-        logits = self.head(self.norm(x))  # (32, 512, 8192)
+        logits = self.head(self.norm(x))  # (32, 512, vocab_size)
         if targets is None:
             return logits
         return F.cross_entropy(

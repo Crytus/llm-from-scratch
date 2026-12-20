@@ -4,23 +4,24 @@ The complete code from the video **"Build an LLM From Scratch in 30 Minutes"**: 
 
 | File | What it does |
 |---|---|
-| `prepare.py` | Downloads [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), trains an 8,192-token byte-level BPE tokenizer and writes the tokens to `train.bin` / `validation.bin` |
+| `prepare.py` | Downloads [TinyStories-JA](https://huggingface.co/datasets/shibatch/TinyStories-JA) (Japanese translation of TinyStories), trains a 16,384-token byte-level BPE tokenizer (NFKC) and writes the tokens to `train.bin` / `validation.bin` |
 | `model.py` | The model: token embeddings, 8 transformer blocks (RoPE attention, RMSNorm, SwiGLU MLP), tied output head, plus `generate()` |
+| `test_tokenizer.py` / `test_sft.py` | Tests for the Japanese tokenizer, model vocab size and SFT prompts (`python -m pytest`) |
 | `train.py` | Pretraining: 20,000 steps x 32,768 tokens, AdamW, warmup + cosine learning rate, saves `storygpt.pt` |
-| `sft.py` | Instruction tuning on [TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct), saves `storygpt-instruct.pt`, then asks it for a story |
+| `sft.py` | Instruction tuning on [SimpleStories-JA](https://huggingface.co/datasets/SimpleStories/SimpleStories-JA) (prompts built from its topic/theme/style/feature/first-letter metadata), saves `storygpt-instruct.pt`, then asks it for a story |
 
 ## The model
 
 | | |
 |---|---|
-| Parameters | 31,465,984 |
+| Parameters | 35,660,288 (with a 16,384 vocab) |
 | Layers | 8 |
 | Model width | 512 |
 | Attention heads | 8 (64 dims each) |
 | Context length | 512 tokens |
 | MLP | SwiGLU, 512 -> 1536 -> 512 |
-| Vocabulary | 8,192 (byte-level BPE) |
-| Pretraining tokens | 20,000 steps x 32,768 = ~655M |
+| Vocabulary | 16,384 (byte-level BPE, NFKC; read from `tokenizer.json`) |
+| Pretraining tokens | 20,000 steps x 32,768 = ~655M (~1.8 epochs of 366M Japanese tokens) |
 
 ## Run it
 
